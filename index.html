@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pulse Chat</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell" aria-label="Pulse Chat">
+      <aside class="sidebar">
+        <header class="sidebar-header">
+          <div>
+            <p class="eyebrow">Pulse</p>
+            <h1>Chats</h1>
+          </div>
+          <button class="icon-button" aria-label="Start new chat">+</button>
+        </header>
+
+        <label class="search">
+          <span>Search</span>
+          <input id="searchInput" type="search" placeholder="Search chats" />
+        </label>
+
+        <nav id="chatList" class="chat-list" aria-label="Conversations"></nav>
+      </aside>
+
+      <section class="chat-panel">
+        <header class="chat-header">
+          <div class="person">
+            <div id="activeAvatar" class="avatar">A</div>
+            <div>
+              <h2 id="activeName">Aarav Mehta</h2>
+              <p id="activeStatus">online</p>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button class="tool-button" aria-label="Start voice call">Call</button>
+            <button class="tool-button" aria-label="Open chat details">Info</button>
+          </div>
+        </header>
+
+        <div id="messages" class="messages" aria-live="polite"></div>
+
+        <form id="messageForm" class="composer">
+          <button class="icon-button muted" type="button" aria-label="Attach file">+</button>
+          <input id="messageInput" type="text" autocomplete="off" placeholder="Type a message" />
+          <button class="send-button" type="submit">Send</button>
+        </form>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

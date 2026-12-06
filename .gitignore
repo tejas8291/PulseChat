@@ -1,0 +1,28 @@
+# Project exclude paths
+# Gradle
+/.gradle/
+/app/.gradle/
+
+# Android Build Files
+/app/build/
+/app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/
+/build/
+
+# Firebase Configuration
+firebase.json
+.firebaserc
+.firebase/
+# Android Local Configuration
+local.properties
+
+# Java Heap Dumps
+*.hprof
+
+# Android Studio
+.idea/
+
+
+
+# Firebase Credentials
+google-services.json
+GoogleService-Info.plist
