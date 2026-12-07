@@ -26,3 +26,33 @@ local.properties
 # Firebase Credentials
 google-services.json
 GoogleService-Info.plist
+
+# Environment and service credentials
+.env
+.env.*
+!.env.example
+*service-account*.json
+*service_account*.json
+firebase-adminsdk*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Android signing and local data
+*.jks
+*.keystore
+keystore.properties
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.apk
+*.aab
+
+# Dependencies and machine output
+node_modules/
+functions/node_modules/
+.DS_Store
+*.log

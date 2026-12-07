@@ -1,87 +1,79 @@
-# Firebase Setup For Pulse Chat
+# Firebase setup
 
-Use this when you are ready to connect the app to real multiple-user chat.
+The Android source already uses Firebase Authentication, Firestore, Storage and Messaging. The Gradle plugins and dependencies are already declared; do not add duplicate entries from older setup instructions.
 
-## 1. Create Firebase Project
+## Android configuration
 
-1. Open Firebase Console.
-2. Create a project.
-3. Add an Android app with package name:
+1. Create or choose your own Firebase project in the Firebase Console.
+2. Register an Android application with package name `com.example.pulsechat`.
+3. Download its Android configuration and save it as `app/google-services.json`.
+4. Enable **Email/Password** under Authentication → Sign-in method.
+5. Create a Firestore database and a Storage bucket for your test project.
+6. Review [FIRESTORE_RULES.txt](FIRESTORE_RULES.txt) and [STORAGE_RULES.txt](STORAGE_RULES.txt) before applying rules.
+7. Sync Android Studio using JDK 17 and Android SDK 35, then build/run the app.
 
-```text
-com.example.pulsechat
-```
+Use a test project and test accounts first. Do not open the database or bucket to unauthenticated public access to bypass a setup error.
 
-4. Download `google-services.json`.
-5. Put it here:
+`google-services.json` is client configuration, not a server service-account key. It is deliberately excluded from this repository so each developer supplies the correct project. Never commit service-account JSON, private keys, passwords or tokens.
 
-```text
-app/google-services.json
-```
+The current dependency versions are in [app/build.gradle](app/build.gradle) and [build.gradle](build.gradle). This guide does not override them.
 
-## 2. Add Gradle Plugin
-
-In root `build.gradle`, add:
-
-```gradle
-buildscript {
-    dependencies {
-        classpath "com.google.gms:google-services:4.4.4"
-    }
-}
-```
-
-In `app/build.gradle`, add at the bottom:
-
-```gradle
-apply plugin: "com.google.gms.google-services"
-```
-
-## 3. Add Firebase Libraries
-
-In `app/build.gradle`, add:
-
-```gradle
-dependencies {
-    implementation platform("com.google.firebase:firebase-bom:34.6.0")
-    implementation "com.google.firebase:firebase-auth"
-    implementation "com.google.firebase:firebase-firestore"
-    implementation "com.google.firebase:firebase-storage"
-    implementation "com.google.firebase:firebase-messaging"
-}
-```
-
-## 4. Suggested Firestore Structure
+## Data layout
 
 ```text
-users/{userId}
-  name
-  contact
-  avatar
-  status
-  fcmToken
+users/{uid}
+  uid, name, email, emailSearch, avatar, status
+  presence, lastActiveAt, fcmToken
 
 chats/{chatId}
-  type: "direct" | "group"
-  title
-  memberIds
-  lastMessage
-  updatedAt
+  type, title, titleByUid, memberIds
+  lastMessage, lastSenderId, updatedAt
+  hiddenBy, unreadByUid, lastSeenByUid, typing
 
 chats/{chatId}/messages/{messageId}
-  senderId
-  text
-  imageUrl
-  type: "text" | "image"
-  status
-  createdAt
+  senderId, text, type, imageUrl, time, createdAt
+  status, edited, deletedFor
 ```
 
-## 5. What To Replace In Code
+Fields are populated by different operations and may be absent in older documents. Check the implementation before changing schema. Existing compatibility readers also recognize older profile email field names.
 
-- `LoginActivity`: replace local `SharedPreferences` login with Firebase Authentication.
-- `ChatDatabase`: replace local SQLite reads/writes with Firestore reads/writes.
-- Image sharing in `MainActivity`: upload selected image URI to Firebase Storage, then save the download URL in Firestore.
-- Notifications: save each user's FCM token in `users/{userId}` and send notifications from a trusted backend or Cloud Functions.
+## Security rules
 
-Keep the local SQLite code as offline cache later if you want.
+The committed rule files reflect the current development implementation. They require review before real public usage:
+
+- Signed-in users can currently read user documents, including fields that may contain email addresses and FCM tokens.
+- Existing chat members have broad update permissions on chat documents.
+- Message edit/delete and per-user deletion permissions need adversarial tests.
+- Storage reads currently permit any signed-in user rather than checking chat membership.
+
+Do not describe these rules as production hardened. Keep Firebase Authentication, Firestore rules and Storage rules in sync, and test denied access as well as successful access. This update does not deploy or change the rules.
+
+## Notification function
+
+[functions/index.js](functions/index.js) exports `sendChatNotification`. It listens for message creation, excludes the sender, looks up recipient profile tokens and sends FCM notifications. The runtime declared in [functions/package.json](functions/package.json) is Node.js 20.
+
+To prepare the function on your own machine:
+
+```sh
+cd functions
+npm install
+node --check index.js
+```
+
+The repository does not include Firebase CLI project binding (`.firebaserc`) or deployment configuration (`firebase.json`). Authenticate with the Firebase CLI using your own account and configure the functions directory for the intended project before deploying. Keep the exported function name and existing Firestore path stable.
+
+Deployment and runtime availability depend on the Firebase project's enabled services and plan. Verify those in your own Firebase Console; a local JavaScript syntax check does not test a live trigger or deliver a notification.
+
+Never embed admin credentials in `index.js`. Use the execution environment's managed identity for deployed functions.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| Missing `google-services.json` | Put your own Android configuration in `app/` |
+| No matching client for package | Firebase registration must match `com.example.pulsechat` |
+| Login fails | Email/password provider, account credentials and network |
+| Permission denied | Signed-in UID, document membership and deployed rules |
+| Images fail | Storage bucket, configured rules and network |
+| Notifications fail | Permission, saved FCM token, function deployment/logs and device state |
+| Gradle fails with a class-file version error | Select JDK 17; do not assume the newest bundled runtime matches this wrapper |
